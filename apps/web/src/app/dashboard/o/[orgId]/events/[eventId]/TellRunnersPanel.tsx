@@ -162,8 +162,7 @@ export function TellRunnersPanel({ eventId, status, lastSent, processing, platfo
           {lastSent ? <p className="hm-ov-quiet">Last email {lastSent}.</p> : null}
           {blocked && fresh(blocked) ? (
             <p className="hm-tell__why">
-              {/* A full page load, which goes to that panel; a Link stops at the top of the page. */}
-              {blocked}{status.state === "off" && platformAdmin ? <> <a className="hm-link" href="/dashboard/admin#hm-ad-mail">Switch them on in Platform admin</a></> : null}
+              {blocked}{status.state === "off" && platformAdmin ? <> <Link className="hm-link" href="/dashboard/admin#hm-ad-mail">Switch them on in Platform admin</Link></> : null}
             </p>
           ) : null}
         </div>

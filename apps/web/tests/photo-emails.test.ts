@@ -233,7 +233,9 @@ describe("what the panel says", () => {
       assert.ok(text.length > 20 && error, end);
     }
     assert.match(run("busy", 80).text, /^80 runners told\. We couldn’t reach fotosho .* Reload the page to carry on; nobody is told twice\.$/);
-    for (const why of ["busy", "full"] as const) assert.ok(WAITING[why].length > 20);
+    // How long it keeps trying depends on how the answers fail to come, so it promises no time.
+    assert.equal(WAITING.busy, "fotosho isn’t answering. We’re trying again.");
+    assert.match(WAITING.full, /Yours go out as soon as it’s your turn\./);
   });
 
   it("keeps what the run said where the page could not read its figures again", () => {
@@ -401,7 +403,8 @@ describe("the real panel, page and action", () => {
     assert.match(text(html.toldAndOff!), /^ 312 runners told These emails are switched off for now\./);
     assert.doesNotMatch(html.off!, /dashboard\/admin/);
     assert.match(html.offAdmin!, /href="\/dashboard\/admin#hm-ad-mail"/);
-    assert.match(read("src/app/dashboard/admin/page.tsx"), /id="hm-ad-mail"/);
+    // The admin page has a loading screen, so it goes to that panel itself.
+    assert.match(read("src/app/dashboard/admin/page.tsx"), /id="hm-ad-mail" aria-labelledby="hm-ad-mail-t">\n\s+<LandHere id="hm-ad-mail" \/>/);
   });
 
   it("shows who was told and offers the failed ones again", () => {

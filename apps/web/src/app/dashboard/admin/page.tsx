@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flash, type SearchParams } from "../../../components/Flash.tsx";
+import { LandHere } from "../../../components/LandHere.tsx";
 import { formatDate } from "../../../components/format.ts";
 import { first, type AdminOverview } from "../../../lib/admin-overview.ts";
 import { ownerInvite, owedSummary, transitions, waitingForApproval } from "../../../lib/admin-portal.ts";
@@ -145,6 +146,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <p className="hm-ad-side__foot">Then approve it in the list and invite its owner by email.</p>
           </section>
           <section className="hm-ad-side" id="hm-ad-mail" aria-labelledby="hm-ad-mail-t">
+            <LandHere id="hm-ad-mail" />
             <h2 id="hm-ad-mail-t">Photo emails</h2>
             {photoEmails === null ? <p>Not loaded. Reload to try again.</p> : (
               <>

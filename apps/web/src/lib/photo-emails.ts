@@ -220,7 +220,7 @@ export function askAgain(status: PhotoEmailStatus): Question | null {
 
 /** What a run says while it has to ask again. */
 export const WAITING: Record<NonNullable<RunProgress["waiting"]>, string> = {
-  busy: "fotosho isn’t answering. We’ll keep trying for a few minutes.",
+  busy: "fotosho isn’t answering. We’re trying again.",
   full: "Other organizers are sending emails now. Yours go out as soon as it’s your turn.",
 };
 
